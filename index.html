@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+// =================================================================
+        // 📚 TEST DATA (MOCK TEST 3 - CUET PG COMMERCE - COQP08)
+        // =================================================================
+        const TEST_DATA = {
+            title: "CUET PG Commerce (COQP08) - Mock Test 3",
+            organization: "EXAMTYM",
+            durationMinutes: 90, // 90 Minutes as requested
+            totalMarks: 300,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "Given the Production Function Q = AL^α K^β, if α + β > 1, it represents:",
+                    options: [
+                        { id: "1", text: "Constant Returns to Scale" },
+                        { id: "2", text: "Decreasing Returns to Scale" },
+                        { id: "3", text: "Increasing Returns to Scale" },
+                        { id: "4", text: "Negative Returns to Scale" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "In a Cobb-Douglas production function (Q = AL^α K^β), the sum of exponents (α + β) determines returns to scale:\n- α + β = 1: Constant Returns to Scale (Output doubles if inputs double).\n- α + β > 1: Increasing Returns to Scale (Output more than doubles).\n- α + β < 1: Decreasing Returns to Scale."
+                },
+                {
+                    id: 2,
+                    question: "Match List-I (Rent Theory) with List-II (Economist):\n\nList I (Theory)\nA. Ricardian Theory of Rent\nB. Modern Theory of Rent\nC. Quasi-Rent\nD. Opportunity Cost Theory\n\nList II (Economist)\nI. H.J. Davenport\nII. David Ricardo\nIII. Joan Robinson/Boulding\nIV. Alfred Marshall",
+                    options: [
+                        { id: "1", text: "A-II, B-III, C-IV, D-I" },
+                        { id: "2", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "3", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "4", text: "A-III, B-II, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "- David Ricardo (A-II): Rent arises due to the 'original and indestructible powers of the soil' (Differential Rent).\n- Modern Theory (B-III): Rent arises due to scarcity/inelasticity of supply (Joan Robinson).\n- Quasi-Rent (C-IV): Short-term earnings of man-made appliances (Alfred Marshall).\n- Opportunity Cost Theory (D-I): Rent is the payment above opportunity cost (H.J. Davenport)."
+                },
+                {
+                    id: 3,
+                    question: "Which form of price discrimination occurs when a monopolist charges a different price for different blocks of consumption (e.g., electricity slabs)?",
+                    options: [
+                        { id: "1", text: "First Degree" },
+                        { id: "2", text: "Second Degree" },
+                        { id: "3", text: "Third Degree" },
+                        { id: "4", text: "Spatial Discrimination" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "- First Degree: Charging max willingness to pay for each unit (No consumer surplus).\n- Second Degree: Charging based on quantity consumed (Bulk discounts or Slabs).\n- Third Degree: Charging different prices to different consumer groups (Students vs Adults)."
+                },
+                {
+                    id: 4,
+                    question: '"Gresham’s Law" states that:',
+                    options: [
+                        { id: "1", text: "Good money drives bad money out of circulation." },
+                        { id: "2", text: "Bad money drives good money out of circulation." },
+                        { id: "3", text: "Money is what money does." },
+                        { id: "4", text: "Supply of money determines price level." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Sir Thomas Gresham observed that if two types of money (e.g., new coins vs old/worn-out coins) circulate, people will hoard the 'Good' money (undervalued) and spend the 'Bad' money (overvalued), driving the good money out of circulation."
+                },
+                {
+                    id: 5,
+                    question: 'The "Liquidity Adjustment Facility" (LAF) allows banks to borrow from RBI against securities through:',
+                    options: [
+                        { id: "1", text: "Repo Auctions" },
+                        { id: "2", text: "Open Market Operations" },
+                        { id: "3", text: "Marginal Standing Facility only" },
+                        { id: "4", text: "Bank Rate" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "LAF is the primary instrument of RBI for modulating liquidity. It consists of Repo (Injection of liquidity) and Reverse Repo (Absorption of liquidity) auctions. MSF is a separate penal rate for emergencies."
+                },
+                {
+                    id: 6,
+                    question: "Assertion (A): Devaluation of currency makes exports cheaper and imports expensive.\nReason (R): The J-Curve effect suggests that the trade balance may initially worsen before improving after devaluation.",
+                    options: [
+                        { id: "1", text: "Both A and R are correct and R explains A." },
+                        { id: "2", text: "Both A and R are correct but R does NOT explain A." },
+                        { id: "3", text: "A is correct but R is incorrect." },
+                        { id: "4", text: "A is incorrect but R is correct." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "A is True: Devaluation lowers the foreign price of exports. R is True: The J-Curve shows the time lag: initially, the deficit widens because volumes don't change instantly while import prices rise. Link: R explains the consequence of devaluation over time, not the definition in A. Hence, both are true but R doesn't explain A directly."
+                },
+                {
+                    id: 7,
+                    question: "Which of the following is NOT a component of M1 Money Supply?",
+                    options: [
+                        { id: "1", text: "Currency with public" },
+                        { id: "2", text: "Demand Deposits with Banks" },
+                        { id: "3", text: "Time Deposits (Fixed Deposits)" },
+                        { id: "4", text: "Other Deposits with RBI" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "M1 = Currency + Demand Deposits + Other Deposits. Time Deposits (Fixed Deposits) are not liquid enough for M1; they are included in M3 (Broad Money)."
+                },
+                {
+                    id: 8,
+                    question: 'Under the "Hire Purchase System", depreciation on the asset is calculated on:',
+                    options: [
+                        { id: "1", text: "Cash Price of the asset" },
+                        { id: "2", text: "Hire Purchase Price of the asset" },
+                        { id: "3", text: "Amount paid as Down Payment" },
+                        { id: "4", text: "Installment amount" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Depreciation is always charged on the Cash Price (actual cost) of the asset because the Hire Purchase Price includes interest, which is a finance charge and not the cost of the asset itself."
+                },
+                {
+                    id: 9,
+                    question: "Match List-I (Audit Type) with List-II (Focus):\n\nList I (Audit)\nA. Statutory Audit\nB. Internal Audit\nC. Cost Audit\nD. Performance Audit\n\nList II (Focus)\nI. Value for Money (Efficiency)\nII. True and Fair View of Accounts\nIII. Verification of Cost Records\nIV. Review of Internal Controls",
+                    options: [
+                        { id: "1", text: "A-II, B-IV, C-III, D-I" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "4", text: "A-III, B-IV, C-II, D-I" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "- Statutory Audit (A-II): Opinion on Financial Statements (True/Fair).\n- Internal Audit (B-IV): Checking Controls/Processes.\n- Cost Audit (C-III): Verifying Cost Records (Sec 148).\n- Performance Audit (D-I): Assessing Economy, Efficiency, Effectiveness (Value for Money)."
+                },
+                {
+                    id: 10,
+                    question: 'In "Royalty Accounts", if the Lessee has the right to recoup short-workings in the next 2 years only, this is called:',
+                    options: [
+                        { id: "1", text: "Fixed Right" },
+                        { id: "2", text: "Floating Right" },
+                        { id: "3", text: "Unrestricted Right" },
+                        { id: "4", text: "Restricted Right" }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "- Restricted Right: Recoupment allowed only for a specific period (e.g., 'next 2 years').\n- Unrestricted Right: Recoupment allowed anytime during the lease."
+                },
+                {
+                    id: 11,
+                    question: 'Which Accounting Standard deals with "Earnings Per Share" (EPS)?',
+                    options: [
+                        { id: "1", text: "Ind AS 20" },
+                        { id: "2", text: "Ind AS 33" },
+                        { id: "3", text: "Ind AS 10" },
+                        { id: "4", text: "Ind AS 19" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Ind AS 33 prescribes principles for determining and presenting Earnings Per Share (Basic and Diluted). Ind AS 20 deals with Govt Grants, and Ind AS 10 deals with Events after Reporting Period."
+                },
+                {
+                    id: 12,
+                    question: '"Garner vs Murray" rule is NOT applicable when:',
+                    options: [
+                        { id: "1", text: "There is a partnership deed." },
+                        { id: "2", text: "The firm is dissolved." },
+                        { id: "3", text: "The solvent partners have fixed capitals." },
+                        { id: "4", text: "The firm has only two partners." }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "The rule applies to distributing the deficiency of an insolvent partner among solvent partners. If there are only two partners and one becomes insolvent, the other partner bears the entire loss alone; there is no ratio to apply."
+                },
+                {
+                    id: 13,
+                    question: 'In "Departmental Accounts", expenses like Rent and Rates are usually apportioned on the basis of:',
+                    options: [
+                        { id: "1", text: "Sales of each department" },
+                        { id: "2", text: "Purchase of each department" },
+                        { id: "3", text: "Floor Area occupied" },
+                        { id: "4", text: "Number of employees" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Rent relates to space. Therefore, it is most logically allocated based on the Floor Area (Sq. ft) occupied by each department."
+                },
+                {
+                    id: 14,
+                    question: '"Inflation Accounting" method that adjusts financial statements for changes in the general price level is called:',
+                    options: [
+                        { id: "1", text: "CPP (Current Purchasing Power) Method" },
+                        { id: "2", text: "CCA (Current Cost Accounting) Method" },
+                        { id: "3", text: "Replacement Cost Method" },
+                        { id: "4", text: "Fair Value Method" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "CPP accounts for changes in the value of money (General Price Level) using index numbers. CCA accounts for changes in the specific prices of assets."
+                },
+                {
+                    id: 15,
+                    question: 'Loss from "House Property" can be set off against income from any other head in the same year up to a maximum of:',
+                    options: [
+                        { id: "1", text: "₹1 Lakh" },
+                        { id: "2", text: "₹2 Lakhs" },
+                        { id: "3", text: "Unlimited" },
+                        { id: "4", text: "Cannot be set off" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "As per Finance Act 2017 amendment, loss under the head House Property can be set off against other heads (like Salary) only up to ₹2 Lakhs in a particular year. The remaining loss is carried forward."
+                },
+                {
+                    id: 16,
+                    question: 'Rate of TDS (Tax Deducted at Source) on "Winning from Lotteries/Crossword Puzzles" (Sec 194B) is:',
+                    options: [
+                        { id: "1", text: "10%" },
+                        { id: "2", text: "20%" },
+                        { id: "3", text: "30%" },
+                        { id: "4", text: "5%" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Winnings from lotteries, card games, etc., exceeding ₹10,000 are subject to TDS at a flat rate of 30% (plus cess)."
+                },
+                {
+                    id: 17,
+                    question: '"Advance Tax" liability arises if the estimated tax payable for the year is:',
+                    options: [
+                        { id: "1", text: "₹5,000 or more" },
+                        { id: "2", text: "₹10,000 or more" },
+                        { id: "3", text: "₹20,000 or more" },
+                        { id: "4", text: "₹1 Lakh or more" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Under Section 208, every person whose estimated tax liability for the year (after TDS) is ₹10,000 or more, is liable to pay Advance Tax."
+                },
+                {
+                    id: 18,
+                    question: "Match List-I (ITR Form) with List-II (Applicability):\n\nList I (Form)\nA. ITR-1 (Sahaj)\nB. ITR-4 (Sugam)\nC. ITR-5\nD. ITR-6\n\nList II (Person)\nI. Companies\nII. Salaried Person (Income up to 50L)\nIII. Presumptive Business Income\nIV. Firms/LLPs",
+                    options: [
+                        { id: "1", text: "A-II, B-III, C-IV, D-I" },
+                        { id: "2", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "3", text: "A-I, B-II, C-IV, D-III" },
+                        { id: "4", text: "A-III, B-II, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "- ITR-1: Resident Individuals (Salary/One House, Income < 50L).\n- ITR-4: Individuals/HUF/Firms with Presumptive Income (Sec 44AD).\n- ITR-5: Firms, LLPs, AOPs (Not individuals).\n- ITR-6: Companies (other than Section 8)."
+                },
+                {
+                    id: 19,
+                    question: "Deduction under Section 80E is allowed for interest on loan taken for:",
+                    options: [
+                        { id: "1", text: "Construction of House" },
+                        { id: "2", text: "Purchase of Electric Vehicle" },
+                        { id: "3", text: "Higher Education" },
+                        { id: "4", text: "Medical Treatment" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Section 80E provides deduction for interest paid on loans taken for Higher Education for self or relatives. (Electric Vehicle is 80EEB)."
+                },
+                {
+                    id: 20,
+                    question: '"Best Judgment Assessment" is done under Section:',
+                    options: [
+                        { id: "1", text: "143(1)" },
+                        { id: "2", text: "143(3)" },
+                        { id: "3", text: "144" },
+                        { id: "4", text: "147" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "- Sec 144: Best Judgment Assessment (Ex-parte) when assessee fails to cooperate.\n- Sec 143(3): Scrutiny Assessment.\n- Sec 147: Reassessment (Escaped Income)."
+                },
+                {
+                    id: 21,
+                    question: '"Expectancy Theory" of Motivation (Force = Valence x Expectancy x Instrumentality) was proposed by:',
+                    options: [
+                        { id: "1", text: "Victor Vroom" },
+                        { id: "2", text: "Clayton Alderfer" },
+                        { id: "3", text: "David McClelland" },
+                        { id: "4", text: "J. Stacy Adams" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Victor Vroom's Expectancy Theory states motivation depends on the expectation that effort leads to performance (E), performance leads to reward (I), and the value of that reward (V)."
+                },
+                {
+                    id: 22,
+                    question: "Which decision-making technique involves a panel of experts who never meet but respond to questionnaires in rounds?",
+                    options: [
+                        { id: "1", text: "Brainstorming" },
+                        { id: "2", text: "Delphi Technique" },
+                        { id: "3", text: "Nominal Group Technique" },
+                        { id: "4", text: "Heuristic Method" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Delphi Technique uses anonymous questionnaires sent to experts. Responses are summarized and sent back for further rounds until a consensus is reached, avoiding groupthink."
+                },
+                {
+                    id: 23,
+                    question: '"BCG Matrix" classifies products into:',
+                    options: [
+                        { id: "1", text: "Stars, Planets, Moons, Suns" },
+                        { id: "2", text: "Stars, Cash Cows, Question Marks, Dogs" },
+                        { id: "3", text: "Leaders, Challengers, Followers, Nichers" },
+                        { id: "4", text: "Winners, Losers, Sleepers, Champions" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Boston Consulting Group (BCG) matrix uses Market Growth Rate and Relative Market Share to classify SBUs into:\n- Stars: High Growth, High Share.\n- Cash Cows: Low Growth, High Share.\n- Question Marks: High Growth, Low Share.\n- Dogs: Low Growth, Low Share."
+                },
+                {
+                    id: 24,
+                    question: "Match List-I (Org Structure) with List-II (Feature):\n\nList I (Structure)\nA. Functional Structure\nB. Divisional Structure\nC. Matrix Structure\nD. Network Structure\n\nList II (Feature)\nI. Dual command (Two Bosses)\nII. Grouped by specialization (HR, Mktg)\nIII. Decentralized, product-based units\nIV. Outsourcing non-core activities",
+                    options: [
+                        { id: "1", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "4", text: "A-III, B-II, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "- Functional: Grouped by expertise.\n- Divisional: Separate units for products/regions.\n- Matrix: Violates Unity of Command (Functional + Project boss).\n- Network: Virtual organization relying on outsourcing."
+                },
+                {
+                    id: 25,
+                    question: '"Corporate Social Responsibility" (CSR) is mandatory for companies having Net Profit of:',
+                    options: [
+                        { id: "1", text: "₹1 Crore or more" },
+                        { id: "2", text: "₹2 Crores or more" },
+                        { id: "3", text: "₹5 Crores or more" },
+                        { id: "4", text: "₹10 Crores or more" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Under Section 135, CSR applies to companies with:\n- Net Worth ≥ 500 Cr OR\n- Turnover ≥ 1000 Cr OR\n- Net Profit ≥ 5 Cr."
+                },
+                {
+                    id: 26,
+                    question: 'Which of the following is a "hygiene factor" according to Herzberg?',
+                    options: [
+                        { id: "1", text: "Recognition" },
+                        { id: "2", text: "Responsibility" },
+                        { id: "3", text: "Salary/Working Conditions" },
+                        { id: "4", text: "Advancement" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Hygiene factors (Maintenance factors) prevent dissatisfaction but do not motivate (e.g., Salary, Job Security). Motivators (Recognition, Growth) create satisfaction."
+                },
+                {
+                    id: 27,
+                    question: 'In Game Theory, a "Saddle Point" exists when:',
+                    options: [
+                        { id: "1", text: "Maximin Value > Minimax Value" },
+                        { id: "2", text: "Maximin Value < Minimax Value" },
+                        { id: "3", text: "Maximin Value = Minimax Value" },
+                        { id: "4", text: "Value of game is zero" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "A Saddle Point represents a stable solution in a pure strategy game where the maximum of the row minimums (Maximin) equals the minimum of the column maximums (Minimax)."
+                },
+                {
+                    id: 28,
+                    question: '"Bayes\' Theorem" is related to:',
+                    options: [
+                        { id: "1", text: "Objective Probability" },
+                        { id: "2", text: "Conditional/Posterior Probability" },
+                        { id: "3", text: "Sampling Theory" },
+                        { id: "4", text: "Correlation" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Bayes' Theorem calculates the probability of an event based on prior knowledge of conditions that might be related to the event (revising prior probability to posterior probability)."
+                },
+                {
+                    id: 29,
+                    question: "Match List-I (Decision Criterion) with List-II (Attitude):\n\nList I (Criterion)\nA. Maximax\nB. Maximin\nC. Laplace\nD. Savage\n\nList II (Attitude)\nI. Pessimistic (Conservative)\nII. Optimistic (Aggressive)\nIII. Minimax Regret\nIV. Rational (Equal Probability)",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "4", text: "A-III, B-I, C-IV, D-II" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "- Maximax: Maximizing the maximum gain (Optimist).\n- Maximin: Maximizing the minimum gain (Pessimist/Safety first).\n- Laplace: Assuming equal probability for all states.\n- Savage: Minimizing the maximum regret (Opportunity loss)."
+                },
+                {
+                    id: 30,
+                    question: "If the regression coefficients are bxy = -0.4 and byx = -0.9, the correlation coefficient r is:",
+                    options: [
+                        { id: "1", text: "0.6" },
+                        { id: "2", text: "-0.6" },
+                        { id: "3", text: "0.36" },
+                        { id: "4", text: "-0.36" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "r = √(bxy × byx) = √(-0.4 × -0.9) = √0.36 = 0.6.\nSign Rule: Since both regression coefficients are negative, r must be negative. Hence, -0.6."
+                },
+                {
+                    id: 31,
+                    question: 'Which index number formula is known as the "Ideal Index"?',
+                    options: [
+                        { id: "1", text: "Laspeyre’s" },
+                        { id: "2", text: "Paasche’s" },
+                        { id: "3", text: "Fisher’s" },
+                        { id: "4", text: "Marshall-Edgeworth" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Fisher's Index is ideal because it satisfies both the Time Reversal Test and Factor Reversal Test and corrects the biases of Laspeyre’s (upward) and Paasche’s (downward)."
+                },
+                {
+                    id: 32,
+                    question: '"Type II Error" is denoted by:',
+                    options: [
+                        { id: "1", text: "α (Alpha)" },
+                        { id: "2", text: "β (Beta)" },
+                        { id: "3", text: "1 - α" },
+                        { id: "4", text: "1 - β" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "- Type I Error (α): Rejecting True Null.\n- Type II Error (β): Accepting False Null.\n- Power of Test: 1 - β."
+                },
+                {
+                    id: 33,
+                    question: "A card is drawn from a pack of 52. What is the probability that it is either a King or a Queen?",
+                    options: [
+                        { id: "1", text: "1/13" },
+                        { id: "2", text: "2/13" },
+                        { id: "3", text: "4/13" },
+                        { id: "4", text: "1/52" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Kings = 4, Queens = 4.\nTotal favorable = 8.\nProbability = 8/52 = 2/13."
+                },
+                {
+                    id: 34,
+                    question: 'The "Limited Liability Partnership (LLP) Act" was passed in the year:',
+                    options: [
+                        { id: "1", text: "2000" },
+                        { id: "2", text: "2005" },
+                        { id: "3", text: "2008" },
+                        { id: "4", text: "2013" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The LLP Act, 2008 introduced the hybrid structure combining the flexibility of a partnership with the limited liability status of a company."
+                },
+                {
+                    id: 35,
+                    question: 'Under the Sale of Goods Act, "Nemo Dat Quod Non Habet" means:',
+                    options: [
+                        { id: "1", text: "Let the buyer beware." },
+                        { id: "2", text: "No one can transfer a better title than he himself has." },
+                        { id: "3", text: "Goods must match description." },
+                        { id: "4", text: "Risk follows ownership." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "This maxim means that a seller cannot pass a better title to the buyer than what the seller possesses (i.e., you can't sell what you don't own)."
+                },
+                {
+                    id: 36,
+                    question: 'Information under the "RTI Act, 2005" must normally be provided by the PIO within:',
+                    options: [
+                        { id: "1", text: "24 hours" },
+                        { id: "2", text: "48 hours" },
+                        { id: "3", text: "30 days" },
+                        { id: "4", text: "90 days" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Public Information Officer (PIO) is mandated to supply the information within 30 days of receiving the request. (48 hours if it concerns life/liberty)."
+                },
+                {
+                    id: 37,
+                    question: 'Which Section of the Companies Act, 2013 deals with the "Definition of a Company"?',
+                    options: [
+                        { id: "1", text: "Section 2(20)" },
+                        { id: "2", text: "Section 2(68)" },
+                        { id: "3", text: "Section 2(62)" },
+                        { id: "4", text: "Section 3" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Section 2(20) defines a company as a 'company incorporated under this Act or under any previous company law.'"
+                },
+                {
+                    id: 38,
+                    question: '"Cyber Appellate Tribunal" is established under which Act?',
+                    options: [
+                        { id: "1", text: "Consumer Protection Act" },
+                        { id: "2", text: "Information Technology Act, 2000" },
+                        { id: "3", text: "Companies Act" },
+                        { id: "4", text: "Competition Act" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The IT Act, 2000 provides for the establishment of a Cyber Appellate Tribunal (now merged with TDSAT) to hear appeals against orders of Adjudicating Officers."
+                },
+                {
+                    id: 39,
+                    question: 'A "Dormant Company" is one which is formed for:',
+                    options: [
+                        { id: "1", text: "Future projects or holding an asset/IP without significant accounting transactions." },
+                        { id: "2", text: "Illegal purposes." },
+                        { id: "3", text: "Charitable purposes." },
+                        { id: "4", text: "Making losses." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "A company can apply for Dormant Status (Sec 455) if it is formed for a future project or to hold an asset/intellectual property and has no significant accounting transactions."
+                },
+                {
+                    id: 40,
+                    question: '"Special Drawing Rights" (SDRs) are created by:',
+                    options: [
+                        { id: "1", text: "World Bank" },
+                        { id: "2", text: "IMF (International Monetary Fund)" },
+                        { id: "3", text: "WTO" },
+                        { id: "4", text: "United Nations" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "SDRs are an international reserve asset created by the IMF to supplement the official reserves of its member countries. It is often called 'Paper Gold'."
+                },
+                {
+                    id: 41,
+                    question: "Match List-I (Instrument) with List-II (Feature):\n\nList I\nA. Treasury Bills\nB. Commercial Paper\nC. Certificate of Deposit\nD. Call Money\n\nList II\nI. Unsecured Promissory Note by Corporates\nII. Issued by Govt, Zero Coupon\nIII. Issued by Banks to depositors\nIV. Inter-bank, 1-14 days",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "2", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "3", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "4", text: "A-III, B-I, C-II, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "- T-Bills (A-II): Govt securities (Risk-free).\n- CP (B-I): Issued by Corporates (High rating).\n- CD (C-III): Issued by Banks (Negotiable).\n- Call Money (D-IV): Bank to Bank (Short term)."
+                },
+                {
+                    id: 42,
+                    question: 'The "Balance of Trade" (BOT) refers to:',
+                    options: [
+                        { id: "1", text: "Export and Import of Goods only." },
+                        { id: "2", text: "Export and Import of Goods and Services." },
+                        { id: "3", text: "Capital transactions only." },
+                        { id: "4", text: "Unilateral transfers." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "BOT captures only the visible trade, i.e., Merchandise (Goods) exports minus imports. Balance of Payments (BOP) covers Goods, Services, and Capital."
+                },
+                {
+                    id: 43,
+                    question: '"TRIPS" agreement under WTO is related to:',
+                    options: [
+                        { id: "1", text: "Investment measures." },
+                        { id: "2", text: "Intellectual Property Rights." },
+                        { id: "3", text: "Agriculture." },
+                        { id: "4", text: "Textile trade." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "TRIPS (Trade-Related Aspects of Intellectual Property Rights) sets down minimum standards for IPR regulation (Patents, Copyrights, Trademarks) for WTO members."
+                },
+                {
+                    id: 44,
+                    question: "Which is the first Development Bank of India?",
+                    options: [
+                        { id: "1", text: "ICICI" },
+                        { id: "2", text: "IDBI" },
+                        { id: "3", text: "IFCI" },
+                        { id: "4", text: "SIDBI" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Industrial Finance Corporation of India (IFCI) was established in 1948 as the first Development Financial Institution (DFI) to cater to the long-term finance needs of industry."
+                },
+                {
+                    id: 45,
+                    question: '"Basel Norms" are associated with:',
+                    options: [
+                        { id: "1", text: "Insurance Sector" },
+                        { id: "2", text: "Capital Adequacy in Banking" },
+                        { id: "3", text: "Stock Market Regulation" },
+                        { id: "4", text: "Corporate Governance" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Basel Accords (I, II, III) are international regulatory frameworks meant to strengthen the banking system by mandating minimum Capital Adequacy Ratios to cover risks."
+                },
+                {
+                    id: 46,
+                    question: '"Cognitive Dissonance" in consumer behavior refers to:',
+                    options: [
+                        { id: "1", text: "Pre-purchase anxiety." },
+                        { id: "2", text: "Post-purchase doubt or tension." },
+                        { id: "3", text: "Brand loyalty." },
+                        { id: "4", text: "Price sensitivity." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "It is the psychological discomfort a consumer feels after a purchase, wondering if they made the right decision, especially for expensive items. Marketers use after-sales service to reduce this."
+                },
+                {
+                    id: 47,
+                    question: 'Which promotion tool involves "Paid, Non-personal presentation of ideas"?',
+                    options: [
+                        { id: "1", text: "Personal Selling" },
+                        { id: "2", text: "Sales Promotion" },
+                        { id: "3", text: "Advertising" },
+                        { id: "4", text: "Public Relations" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Advertising is defined as any paid form of non-personal presentation and promotion of ideas, goods, or services by an identified sponsor."
+                },
+                {
+                    id: 48,
+                    question: '"DAGMAR" approach is used for:',
+                    options: [
+                        { id: "1", text: "Setting Advertising Objectives" },
+                        { id: "2", text: "Recruitment" },
+                        { id: "3", text: "Inventory Control" },
+                        { id: "4", text: "Export Documentation" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "DAGMAR (Defining Advertising Goals for Measured Advertising Results) is a model for setting clear advertising objectives and measuring results."
+                },
+                {
+                    id: 49,
+                    question: 'The "Societal Marketing Concept" emphasizes:',
+                    options: [
+                        { id: "1", text: "Consumer satisfaction + Social Welfare." },
+                        { id: "2", text: "Profit maximization only." },
+                        { id: "3", text: "Sales volume only." },
+                        { id: "4", text: "Production efficiency." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "It holds that a company should make marketing decisions by considering consumer wants, the company's requirements, and society's long-term interests (e.g., eco-friendly products)."
+                },
+                {
+                    id: 50,
+                    question: '"URL" stands for:',
+                    options: [
+                        { id: "1", text: "Uniform Resource Locator" },
+                        { id: "2", text: "Universal Resource Link" },
+                        { id: "3", text: "Unified Research Link" },
+                        { id: "4", text: "Unique Resource Locator" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "URL is the address of a unique resource on the internet (e.g., www.google.com)."
+                },
+                {
+                    id: 51,
+                    question: "Which Excel function looks up a value in the leftmost column of a table?",
+                    options: [
+                        { id: "1", text: "HLOOKUP" },
+                        { id: "2", text: "VLOOKUP" },
+                        { id: "3", text: "SEARCH" },
+                        { id: "4", text: "FIND" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "VLOOKUP (Vertical Lookup) searches for a value in the first column of a table array and returns a value in the same row from a specified column."
+                },
+                {
+                    id: 52,
+                    question: '"Kaizen" is a Japanese term meaning:',
+                    options: [
+                        { id: "1", text: "Continuous Improvement" },
+                        { id: "2", text: "Quality Control" },
+                        { id: "3", text: "Zero Defects" },
+                        { id: "4", text: "Just in Time" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Kaizen implies 'Change for the better' or Continuous Improvement involving all employees from CEO to assembly line workers."
+                },
+                {
+                    id: 53,
+                    question: "Which country recently became the 31st member of NATO (Current Affairs)?",
+                    options: [
+                        { id: "1", text: "Finland" },
+                        { id: "2", text: "Ukraine" },
+                        { id: "3", text: "Sweden" },
+                        { id: "4", text: "India" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Finland officially joined NATO in April 2023, expanding the alliance. (Sweden joined later as 32nd)."
+                },
+                {
+                    id: 54,
+                    question: '"Protocol" used for browsing websites is:',
+                    options: [
+                        { id: "1", text: "FTP" },
+                        { id: "2", text: "HTTP/HTTPS" },
+                        { id: "3", text: "SMTP" },
+                        { id: "4", text: "POP3" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "HTTP (HyperText Transfer Protocol) and HTTPS (Secure) are the foundation of data communication for the World Wide Web."
+                },
+                {
+                    id: 55,
+                    question: '"Operating Leverage" is calculated as:',
+                    options: [
+                        { id: "1", text: "Contribution / EBIT" },
+                        { id: "2", text: "EBIT / EBT" },
+                        { id: "3", text: "Sales / Fixed Cost" },
+                        { id: "4", text: "EBIT / Sales" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "DOL measures sensitivity of EBIT to changes in Sales. Formula: Contribution / EBIT. (Financial Leverage is EBIT/EBT)."
+                },
+                {
+                    id: 56,
+                    question: '"Scalar Chain" is violated in case of:',
+                    options: [
+                        { id: "1", text: "Unity of Command" },
+                        { id: "2", text: "Gang Plank" },
+                        { id: "3", text: "Esprit de Corps" },
+                        { id: "4", text: "Centralization" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Gang Plank is the direct communication between peers at the same level, bypassing the formal Scalar Chain to prevent delay."
+                },
+                {
+                    id: 57,
+                    question: '"Human Resource Accounting" values employees as:',
+                    options: [
+                        { id: "1", text: "Liability" },
+                        { id: "2", text: "Asset" },
+                        { id: "3", text: "Expense" },
+                        { id: "4", text: "Revenue" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "HRA involves accounting for people as organizational assets/investments, valuing the cost incurred on recruiting and training them."
+                },
+                {
+                    id: 58,
+                    question: '"Section 8 Company" is formed for:',
+                    options: [
+                        { id: "1", text: "Profit motive" },
+                        { id: "2", text: "Charitable objects (Not-for-Profit)" },
+                        { id: "3", text: "Partnership" },
+                        { id: "4", text: "Banking business" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Section 8 companies are established for promoting commerce, art, science, charity, etc., and intend to apply profits in promoting these objects, prohibiting dividends."
+                },
+                {
+                    id: 59,
+                    question: '"Minimum Subscription" in a public issue must be:',
+                    options: [
+                        { id: "1", text: "90% of the issue size" },
+                        { id: "2", text: "75% of the issue size" },
+                        { id: "3", text: "50% of the issue size" },
+                        { id: "4", text: "100% of the issue size" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "As per SEBI guidelines, if the company does not receive minimum subscription of 90% of the offer, it must refund the application money."
+                },
+                {
+                    id: 60,
+                    question: 'A "Wagering Agreement" is:',
+                    options: [
+                        { id: "1", text: "Valid" },
+                        { id: "2", text: "Void" },
+                        { id: "3", text: "Voidable" },
+                        { id: "4", text: "Illegal" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Agreements by way of wager (betting) are Void under Section 30 of the Contract Act (though not necessarily illegal, except in some states)."
+                },
+                {
+                    id: 61,
+                    question: '"Marshall-Edgeworth" Index Number formula uses:',
+                    options: [
+                        { id: "1", text: "Base year quantity" },
+                        { id: "2", text: "Current year quantity" },
+                        { id: "3", text: "Average of Base and Current year quantities" },
+                        { id: "4", text: "Geometric mean" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Marshall-Edgeworth method uses the arithmetic mean (or sum) of base year and current year quantities as weights: Σ p1(q0+q1) / Σ p0(q0+q1)."
+                },
+                {
+                    id: 62,
+                    question: '"Super Profit" method is used for valuation of:',
+                    options: [
+                        { id: "1", text: "Inventory" },
+                        { id: "2", text: "Goodwill" },
+                        { id: "3", text: "Shares" },
+                        { id: "4", text: "Fixed Assets" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Goodwill is often valued based on Super Profits (Profit earned above the normal rate of return)."
+                },
+                {
+                    id: 63,
+                    question: 'The "Banking Regulation Act" was passed in:',
+                    options: [
+                        { id: "1", text: "1934" },
+                        { id: "2", text: "1949" },
+                        { id: "3", text: "1955" },
+                        { id: "4", text: "1969" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The act regulating all banking firms in India was passed in 1949 (originally Banking Companies Act)."
+                },
+                {
+                    id: 64,
+                    question: '"Cost of Living Index" is another name for:',
+                    options: [
+                        { id: "1", text: "Wholesale Price Index (WPI)" },
+                        { id: "2", text: "Consumer Price Index (CPI)" },
+                        { id: "3", text: "GDP Deflator" },
+                        { id: "4", text: "Sensex" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "CPI measures changes in the price level of a market basket of consumer goods and services purchased by households, reflecting the cost of living."
+                },
+                {
+                    id: 65,
+                    question: '"Directing" function of management does NOT include:',
+                    options: [
+                        { id: "1", text: "Supervision" },
+                        { id: "2", text: "Leadership" },
+                        { id: "3", text: "Motivation" },
+                        { id: "4", text: "Staffing" }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "Staffing (Recruitment/Selection) is a separate function. Directing includes Supervision, Communication, Leadership, and Motivation."
+                },
+                {
+                    id: 66,
+                    question: '"Functional Foremanship" was introduced by:',
+                    options: [
+                        { id: "1", text: "Fayol" },
+                        { id: "2", text: "Taylor" },
+                        { id: "3", text: "Drucker" },
+                        { id: "4", text: "Mayo" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "F.W. Taylor introduced Functional Foremanship, where a worker is supervised by 8 specialist foremen (4 planning, 4 execution)."
+                },
+                {
+                    id: 67,
+                    question: 'In "Matrix Organization", an employee reports to:',
+                    options: [
+                        { id: "1", text: "One Boss" },
+                        { id: "2", text: "Two Bosses (Functional & Project)" },
+                        { id: "3", text: "No Boss" },
+                        { id: "4", text: "Peers" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Matrix structure violates Unity of Command. Employees report to a Functional Manager (e.g., Marketing Head) and a Project Manager."
+                },
+                {
+                    id: 68,
+                    question: '"Theory Z" of management was proposed by:',
+                    options: [
+                        { id: "1", text: "William Ouchi" },
+                        { id: "2", text: "McGregor" },
+                        { id: "3", text: "Urwick" },
+                        { id: "4", text: "Maslow" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "William Ouchi proposed Theory Z, which integrates American and Japanese management practices (long-term employment, consensus decision making)."
+                },
+                {
+                    id: 69,
+                    question: 'The "Planning Commission" was a:',
+                    options: [
+                        { id: "1", text: "Constitutional Body" },
+                        { id: "2", text: "Statutory Body" },
+                        { id: "3", text: "Non-Constitutional, Non-Statutory Body (Advisory)" },
+                        { id: "4", text: "Judicial Body" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "It was established by an Executive Resolution of the Cabinet in 1950, making it an Extra-Constitutional and Non-Statutory advisory body."
+                },
+                {
+                    id: 70,
+                    question: '"Disinvestment" means:',
+                    options: [
+                        { id: "1", text: "Buying shares" },
+                        { id: "2", text: "Selling of Govt equity in PSUs to private sector" },
+                        { id: "3", text: "Investing in foreign countries" },
+                        { id: "4", text: "Closing a company" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Disinvestment is the liquidation of government assets, usually by selling stakes in Public Sector Enterprises to reduce fiscal burden."
+                },
+                {
+                    id: 71,
+                    question: '"Bonus Shares" are issued to:',
+                    options: [
+                        { id: "1", text: "Preference Shareholders" },
+                        { id: "2", text: "Debenture holders" },
+                        { id: "3", text: "Existing Equity Shareholders (Free of cost)" },
+                        { id: "4", text: "New Public" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Bonus Shares are free shares issued to existing equity shareholders by capitalizing reserves. It increases the number of shares but not the company's net worth."
+                },
+                {
+                    id: 72,
+                    question: '"Memorandum of Association" needs to be signed by at least how many subscribers in a Public Company?',
+                    options: [
+                        { id: "1", text: "2" },
+                        { id: "2", text: "7" },
+                        { id: "3", text: "50" },
+                        { id: "4", text: "1" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "A Public Company requires a minimum of 7 subscribers to sign the MOA. (Private needs 2, OPC needs 1)."
+                },
+                {
+                    id: 73,
+                    question: '"Double Entry System" was first described by:',
+                    options: [
+                        { id: "1", text: "Adam Smith" },
+                        { id: "2", text: "Luca Pacioli" },
+                        { id: "3", text: "Alfred Marshall" },
+                        { id: "4", text: "Karl Marx" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Italian mathematician Luca Pacioli is known as the 'Father of Accounting' for documenting the Double Entry System in 1494."
+                },
+                {
+                    id: 74,
+                    question: '"Specific Performance" is a remedy under:',
+                    options: [
+                        { id: "1", text: "Contract Act" },
+                        { id: "2", text: "Sale of Goods Act" },
+                        { id: "3", text: "Companies Act" },
+                        { id: "4", text: "Income Tax Act" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "It is an equitable remedy in the Specific Relief Act (related to Contract Law) where the court orders the party to perform their specific duty as per the contract, usually when damages are insufficient."
+                },
+                {
+                    id: 75,
+                    question: 'The "RTI Act" applies to:',
+                    options: [
+                        { id: "1", text: "Whole of India" },
+                        { id: "2", text: "Whole of India except J&K (Old position)" },
+                        { id: "3", text: "Only Central Govt" },
+                        { id: "4", text: "Private Companies" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "After the J&K Reorganization Act, 2019, the Right to Information Act, 2005 extends to the Whole of India."
+                }
+            ]
+        };
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
